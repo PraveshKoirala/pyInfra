@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...clock import now_ms
-from ...durability import EVENTUAL, STRICT, normalize_durability
+from ...durability import EVENTUAL
 
 
 class CountersDomain:

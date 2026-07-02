@@ -6,12 +6,13 @@ to enqueue due jobs. That keeps the first version simple and deterministic.
 
 from __future__ import annotations
 
+import builtins
 from datetime import datetime, timezone
 from typing import Any
 
 from ...clock import now_ms
 from ...cron import next_cron_ms, validate_cron
-from ...durability import EVENTUAL, STRICT, normalize_durability
+from ...durability import STRICT, normalize_durability
 from ...strict import after_strict_commit, in_strict_transaction
 from .records import CATCH_UP_ALL, CATCH_UP_ONCE, CRON, EVERY, MISFIRE_POLICIES, ONCE, SKIP, Schedule
 
@@ -262,7 +263,7 @@ class SchedulerDomain:
         self._advance_after_fire(schedule, fire_times, timestamp)
         return len(fire_times)
 
-    def _fire_times(self, schedule: Schedule, timestamp: int) -> list[int]:
+    def _fire_times(self, schedule: Schedule, timestamp: int) -> builtins.list[int]:
         fire_at = schedule.next_run_at
         if fire_at is None:
             return []
@@ -292,7 +293,7 @@ class SchedulerDomain:
             return fire_times
         return [fire_at]
 
-    def _advance_after_fire(self, schedule: Schedule, fire_times: list[int], timestamp: int) -> None:
+    def _advance_after_fire(self, schedule: Schedule, fire_times: builtins.list[int], timestamp: int) -> None:
         if schedule.schedule_type == ONCE:
             updated = schedule.with_changes(paused=True, next_run_at=None, updated_at=timestamp)
         elif schedule.schedule_type == CRON:
@@ -311,7 +312,7 @@ class SchedulerDomain:
             updated = schedule.with_changes(next_run_at=next_run, updated_at=timestamp)
         self._save(updated, STRICT)
 
-    def _due_schedules(self, timestamp: int) -> list[Schedule]:
+    def _due_schedules(self, timestamp: int) -> builtins.list[Schedule]:
         with self._infra._orchestrator.command():
             due = [
                 schedule

@@ -6,10 +6,10 @@ Idempotency protects important workflows from duplicate request processing.
 from __future__ import annotations
 
 from types import TracebackType
-from typing import Any
+from typing import Any, Literal
 
 from ...clock import now_ms, ttl_to_expires_at
-from ...durability import EVENTUAL, STRICT, normalize_durability
+from ...durability import STRICT, normalize_durability
 from ...errors import IdempotencyConflict
 from ...strict import after_strict_commit, in_strict_transaction
 from .records import COMPLETED, FAILED, RESERVED, IdempotencyEntry
@@ -244,7 +244,7 @@ class IdempotencyContext:
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
         tb: TracebackType | None,
-    ) -> bool:
+    ) -> Literal[False]:
         if exc_type is None:
             self._domain.complete(self._namespace, self._key)
         else:

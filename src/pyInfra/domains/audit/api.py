@@ -10,7 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 from ...clock import now_ms
-from ...durability import EVENTUAL, STRICT, normalize_durability
+from ...durability import STRICT, normalize_durability
 from ...strict import after_strict_commit, in_strict_transaction
 from .records import AuditRecord
 

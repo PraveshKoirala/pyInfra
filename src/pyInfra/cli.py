@@ -14,7 +14,7 @@ def print_json(value: object) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="pyinfra")
+    parser = argparse.ArgumentParser(prog="pyinfra-rt")
     sub = parser.add_subparsers(dest="command", required=True)
 
     for name in ("health", "verify", "snapshot"):

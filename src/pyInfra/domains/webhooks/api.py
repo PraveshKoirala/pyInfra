@@ -42,7 +42,7 @@ class WebhooksDomain:
         if secret is None:
             secret = secrets.token_hex(32)
         timestamp = now_ms()
-        ep = {
+        ep: dict[str, Any] = {
             "id": uuid4().hex,
             "owner_id": owner_id,
             "url": url,

@@ -54,6 +54,7 @@ class AppConfigDomain:
         ts = now_ms()
         existing = self._meta.get(key)
         provider = self._provider()
+        payload: bytes | str
         if secret and provider is not None:
             # Store an encrypted envelope at rest (never plaintext).
             payload = encrypt(json.dumps(value).encode("utf-8"), provider)
@@ -105,6 +106,7 @@ class AppConfigDomain:
     def list(self, *, include_secrets: bool = False) -> list[dict]:
         result = []
         for key, meta in self._meta.items():
+            display_value: Any
             if meta["secret"] and not include_secrets:
                 display_value = "***"
             else:

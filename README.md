@@ -52,7 +52,7 @@ with Infra("app.db") as infra:
 | External service           | pyInfra domain            | Notes                                      |
 |----------------------------|---------------------------|--------------------------------------------|
 | Redis (KV/cache)           | `infra.kv`, `infra.cache` | Single-node only                           |
-| Redis (sessions)           | `infra.sessions`          | STRICT durability, crash-safe              |
+| Redis (sessions)           | `infra.sessions`          | STRICT durability, process-crash-safe¹     |
 | Redis (rate limiting)      | `infra.rate_limits`       | Fixed-window and sliding-window            |
 | Redis (counters)           | `infra.counters`          | With hourly rollups                        |
 | Celery + broker            | `infra.jobs`              | Priority queues, retries, dead-letter      |
@@ -70,6 +70,11 @@ with Infra("app.db") as infra:
 
 Additional domains: `infra.locks`, `infra.audit`, `infra.metrics`, `infra.pub_sub`,
 `infra.event_log`, `infra.outbox`, `infra.idempotency`, `infra.progress`.
+
+¹ "Crash-safe" means abrupt process exit (tested with real crash injection).
+With the default `synchronous="NORMAL"`, commits shortly before an OS crash or
+power loss can be lost (never corrupted). Pass `Infra(..., synchronous="FULL")`
+for power-loss-durable commits; see `docs/durability.md`.
 
 ## Verified benchmarks
 

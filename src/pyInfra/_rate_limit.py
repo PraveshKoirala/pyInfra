@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from functools import wraps
 from types import TracebackType
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from .errors import RateLimitExceeded
 
@@ -74,5 +74,5 @@ class RateLimiter:
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
         tb: TracebackType | None,
-    ) -> bool:
+    ) -> Literal[False]:
         return False

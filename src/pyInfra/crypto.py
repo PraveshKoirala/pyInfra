@@ -199,7 +199,7 @@ class EncryptionConfig:
 # ---------------------------------------------------------------------------
 # Envelope AEAD primitive
 # ---------------------------------------------------------------------------
-def is_encrypted(blob: bytes) -> bool:
+def is_encrypted(blob: bytes | bytearray) -> bool:
     """Return True if ``blob`` starts with the envelope magic ``b"PIE1"``."""
     return isinstance(blob, (bytes, bytearray)) and bytes(blob[:4]) == MAGIC
 

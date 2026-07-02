@@ -502,3 +502,36 @@ enforces http/https at BOTH enqueue (`outbox.enqueue_http`) and the delivery han
 so end-user-URL SSRF policy (private-IP/metadata blocking) remains the app's job; flagged
 in docs as not provided. New FROZEN tests: tests/test_outbox_http_url_guard.py (3).
 Full suite after: 453 passed, 1 skipped (verified this session).
+
+## E036 — HARDENING SPRINT — "100/100" batch (2026-07-01)
+
+User mandate: close every closable gap; flag what needs design work or time.
+
+Done this entry (each with new FROZEN tests, all gates re-run):
+1. `synchronous` config (NORMAL default / FULL / EXTRA) wired Infra->InfraConfig->
+   SQLiteStore; power-loss vs process-crash table added to docs/durability.md; README
+   "crash-safe" claim footnoted. 7 tests.
+2. Schema-version guard: refuse to open a newer-schema DB (PersistenceError);
+   SCHEMA_VERSION constant replaces hardcoded '13'.
+3. Bearer-token auth (constant-time) for admin + metrics HTTP servers; 401 +
+   WWW-Authenticate; wired through start_*_server(token=). 4 tests.
+4. CLI: was 0% covered AND never packaged (no [project.scripts]). Added console
+   script `pyinfra-rt` (NOT `pyinfra` — that name is a different PyPI project),
+   7 tests covering all commands. No bugs found in it.
+5. Formal: strict_tx model now includes a commit-can-fail transition;
+   S5_failed_commit_resets PROVED (k=1); E034-shaped mutant KILLED. Suite now 34
+   invariants: 22 PROVED / 12 NO_CE<=10 / 34 of 34 mutants killed.
+6. ruff + mypy on src: 29 + 95 -> 0 + 0 (clusters: `list`-method shadowing ->
+   builtins.list; lambda-with-default vs Callable[[], None] -> Callable[..., None];
+   __exit__ -> Literal[False]; JSON deserialization dict[str, object] -> Any;
+   IPv6-safe server_address handling). py.typed shipped + Typing::Typed classifier.
+   One dead statement removed (ranks.rank fetched an unused score).
+7. .github/workflows/ci.yml (pytest matrix ubuntu/windows x 3.11-3.13, ruff/mypy
+   gate, formal + mutation + differential job). HONEST CAVEAT: workflow cannot be
+   executed locally; unvalidated until first push. .gitattributes (text=auto),
+   CHANGELOG.md started.
+
+Explicitly NOT done (need design/council or user input, or only time can provide):
+multi-process story (KV-only multiprocess read seam exists), RW-lock/snapshot reads,
+domain tiering for 1.0, missing domains (email/presence/blob), real GitHub URL in
+pyproject, community/adoption. Final gate results recorded below by the runner.

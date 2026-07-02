@@ -62,7 +62,7 @@ from .persistence import SQLiteStore
 from .serializer import JsonSerializer
 from .strict import StrictContext
 from .workers import WorkerLoops
-from typing import Callable
+from typing import Any, Callable
 
 
 class Infra:
@@ -77,6 +77,7 @@ class Infra:
         start_background: bool = False,
         serializer: str = "json",
         sqlite_timeout: float = 30.0,
+        synchronous: str = "NORMAL",
         strict_flush_policy: str = "all",
         job_claim_timeout: float = 300.0,
         scheduler_interval: float = 1.0,
@@ -108,6 +109,7 @@ class Infra:
             start_background=start_background,
             serializer=serializer,
             sqlite_timeout=sqlite_timeout,
+            synchronous=synchronous,
             strict_flush_policy=strict_flush_policy,
             job_claim_timeout=job_claim_timeout,
             scheduler_interval=scheduler_interval,
@@ -153,10 +155,14 @@ class Infra:
             self._litestream = LitestreamProcess(db_path, litestream)
             self._litestream.restore_if_needed()
 
-        self._store = SQLiteStore(self.config.db_path, timeout=self.config.sqlite_timeout)
+        self._store = SQLiteStore(
+            self.config.db_path,
+            timeout=self.config.sqlite_timeout,
+            synchronous=self.config.synchronous,
+        )
         self._last_flush_at: int | None = None
         self._strict_depth = 0
-        self._strict_after_commit = []
+        self._strict_after_commit: list[Callable[[], None]] = []
         self._background = BackgroundLoops(
             self,
             flush_interval=self.config.flush_interval,
@@ -205,7 +211,7 @@ class Infra:
             self._store.close()
             raise
 
-        if litestream is not None and litestream.auto_start:
+        if self._litestream is not None and litestream is not None and litestream.auto_start:
             try:
                 self._litestream.start()
             except Exception:
@@ -336,7 +342,7 @@ class Infra:
         self._last_flush_at = now_ms()
         return touched
 
-    def flush_status(self) -> dict[str, object]:
+    def flush_status(self) -> dict[str, Any]:
         pending_by_domain = {
             "cache": self.cache.dirty_count(),
             "kv": self.kv.dirty_count(),
@@ -539,7 +545,7 @@ class Infra:
                 self._import_record(normalized, record)
         return len(records)
 
-    def storage_status(self) -> dict[str, object]:
+    def storage_status(self) -> dict[str, Any]:
         db_path = Path(self.config.db_path)
         wal_path = Path(f"{self.config.db_path}-wal")
         shm_path = Path(f"{self.config.db_path}-shm")
@@ -598,10 +604,15 @@ class Infra:
         """Return worker loop status and captured errors."""
         return self._workers.status()
 
-    def start_admin_server(self, *, host: str = "127.0.0.1", port: int = 8765) -> None:
-        """Start optional read-only admin HTTP server."""
+    def start_admin_server(self, *, host: str = "127.0.0.1", port: int = 8765,
+                           token: str | None = None) -> None:
+        """Start optional read-only admin HTTP server.
+
+        ``token`` requires ``Authorization: Bearer <token>`` on every request.
+        Required if you bind beyond loopback.
+        """
         if self._admin_server is None:
-            self._admin_server = AdminHTTPServer(self, host=host, port=port)
+            self._admin_server = AdminHTTPServer(self, host=host, port=port, token=token)
         self._admin_server.start()
 
     def stop_admin_server(self, timeout: float = 5.0) -> None:
@@ -616,10 +627,16 @@ class Infra:
             return {"running": False}
         return self._admin_server.status()
 
-    def start_metrics_server(self, *, host: str = "0.0.0.0", port: int = 9090) -> None:
-        """Start Prometheus-compatible /metrics HTTP server."""
+    def start_metrics_server(self, *, host: str = "0.0.0.0", port: int = 9090,
+                             token: str | None = None) -> None:
+        """Start Prometheus-compatible /metrics HTTP server.
+
+        ``token`` requires ``Authorization: Bearer <token>`` (Prometheus
+        ``authorization.credentials``). Recommended: the default bind is all
+        interfaces per scrape convention.
+        """
         if self._metrics_server is None:
-            self._metrics_server = MetricsHTTPServer(self, host=host, port=port)
+            self._metrics_server = MetricsHTTPServer(self, host=host, port=port, token=token)
         self._metrics_server.start()
 
     def stop_metrics_server(self, timeout: float = 5.0) -> None:
@@ -746,7 +763,7 @@ class Infra:
         raise ValueError(f"domain is not exportable: {domain}")
 
     def _record_dict(self, record: object) -> dict[str, object]:
-        if is_dataclass(record):
+        if is_dataclass(record) and not isinstance(record, type):
             return asdict(record)
         if isinstance(record, dict):
             return dict(record)
@@ -785,27 +802,45 @@ class Infra:
             raise ValueError(f"domain is not importable: {domain}")
         self._store.execute(f"DELETE FROM {table}")
         if domain == "kv":
-            self.kv._entries.clear(); self.kv._dirty_keys.clear(); self.kv._deleted_keys.clear()
+            self.kv._entries.clear()
+            self.kv._dirty_keys.clear()
+            self.kv._deleted_keys.clear()
         elif domain == "jobs":
-            self.jobs._jobs.clear(); self.jobs._dirty_ids.clear(); self.jobs._scheduled_by_queue.clear(); self.jobs._ready_by_queue.clear()
+            self.jobs._jobs.clear()
+            self.jobs._dirty_ids.clear()
+            self.jobs._scheduled_by_queue.clear()
+            self.jobs._ready_by_queue.clear()
         elif domain == "outbox":
-            self.outbox._items.clear(); self.outbox._dirty_ids.clear(); self.outbox._scheduled.clear()
+            self.outbox._items.clear()
+            self.outbox._dirty_ids.clear()
+            self.outbox._scheduled.clear()
         elif domain == "idempotency":
-            self.idempotency._entries.clear(); self.idempotency._dirty_keys.clear()
+            self.idempotency._entries.clear()
+            self.idempotency._dirty_keys.clear()
         elif domain == "scheduler":
-            self.scheduler._schedules.clear(); self.scheduler._dirty_names.clear(); self.scheduler._deleted_names.clear()
+            self.scheduler._schedules.clear()
+            self.scheduler._dirty_names.clear()
+            self.scheduler._deleted_names.clear()
         elif domain == "workflows":
-            self.workflows._runs.clear(); self.workflows._runs_by_key.clear(); self.workflows._steps.clear(); self.workflows._events.clear()
+            self.workflows._runs.clear()
+            self.workflows._runs_by_key.clear()
+            self.workflows._steps.clear()
+            self.workflows._events.clear()
         elif domain == "event_log":
-            self.event_log._events.clear(); self.event_log._dirty_ids.clear(); self.event_log._next_position = 1
+            self.event_log._events.clear()
+            self.event_log._dirty_ids.clear()
+            self.event_log._next_position = 1
         elif domain == "audit":
-            self.audit._records.clear(); self.audit._dirty_ids.clear()
+            self.audit._records.clear()
+            self.audit._dirty_ids.clear()
         elif domain == "metrics":
-            self.metrics._rollups.clear(); self.metrics._dirty_keys.clear()
+            self.metrics._rollups.clear()
+            self.metrics._dirty_keys.clear()
         elif domain == "rate_limits":
-            self.rate_limits._windows.clear(); self.rate_limits._dirty_keys.clear()
+            self.rate_limits._windows.clear()
+            self.rate_limits._dirty_keys.clear()
 
-    def _import_record(self, domain: str, record: dict[str, object]) -> None:
+    def _import_record(self, domain: str, record: dict[str, Any]) -> None:
         if domain == "kv":
             entry = KVEntry(**record)
             self.kv._write_entry(entry)
@@ -822,9 +857,9 @@ class Infra:
             self.outbox._publish_clean(item)
             return
         if domain == "idempotency":
-            entry = IdempotencyEntry(**record)
-            self.idempotency._write_entry(entry)
-            self.idempotency._publish_clean(entry)
+            idem_entry = IdempotencyEntry(**record)
+            self.idempotency._write_entry(idem_entry)
+            self.idempotency._publish_clean(idem_entry)
             return
         if domain == "scheduler":
             schedule = Schedule(**record)
@@ -845,9 +880,9 @@ class Infra:
                 self.workflows._steps[(step.run_id, step.name)] = step
                 return
             if record_type == "event":
-                event = WorkflowEvent(**record)
-                self.workflows._write_event(event)
-                self.workflows._events[event.name] = event
+                wf_event = WorkflowEvent(**record)
+                self.workflows._write_event(wf_event)
+                self.workflows._events[wf_event.name] = wf_event
                 return
             raise ValueError(f"unknown workflow record_type: {record_type}")
         if domain == "event_log":

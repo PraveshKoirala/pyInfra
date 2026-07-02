@@ -114,7 +114,7 @@ class AdminDomain:
         """Return one operational view suitable for admin pages and alerts."""
         timestamp = now_ms()
         with self._infra._orchestrator.command():
-            jobs_by_queue: dict[str, dict[str, object]] = {}
+            jobs_by_queue: dict[str, dict[str, Any]] = {}
             for job in self._infra.jobs._jobs.values():
                 entry = jobs_by_queue.setdefault(
                     job.queue,

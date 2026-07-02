@@ -1,6 +1,6 @@
 # pyInfra formal verification report
 
-Generated: 2026-07-01 21:46:41Z
+Generated: 2026-07-02 02:44:54Z
 
 Driver: Z3 BMC (depth 10) + k-induction (k=1..5, smallest discharging k reported).
 
@@ -22,6 +22,7 @@ Driver: Z3 BMC (depth 10) + k-induction (k=1..5, smallest discharging k reported
 | strict_tx | S2_memory_after_commit | NO_CE_<=k | 10 |
 | strict_tx | S3_nested_no_inner_commit | PROVED | 1 |
 | strict_tx | S4_depth_non_negative | PROVED | 1 |
+| strict_tx | S5_failed_commit_resets | PROVED | 1 |
 | orchestrator | O1_no_lost_update | PROVED | 1 |
 | orchestrator | O2_mutual_exclusion | NO_CE_<=k | 10 |
 | orchestrator | O3_closed_blocks | PROVED | 1 |
@@ -51,7 +52,7 @@ Driver: Z3 BMC (depth 10) + k-induction (k=1..5, smallest discharging k reported
 
 ## Summary
 
-- PROVED: 21
+- PROVED: 22
 - NO_CE_<=k: 12
 - COUNTEREXAMPLE: 0
 - UNKNOWN: 0

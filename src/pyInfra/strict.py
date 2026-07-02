@@ -92,6 +92,6 @@ def in_strict_transaction(infra) -> bool:
     return infra._strict_depth > 0
 
 
-def after_strict_commit(infra, action: Callable[[], None]) -> None:
+def after_strict_commit(infra, action: Callable[..., None]) -> None:
     """Register a memory update to run after the active strict commit."""
     infra._strict_after_commit.append(action)

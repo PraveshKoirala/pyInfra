@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...clock import now_ms
-from ...durability import EVENTUAL, STRICT, normalize_durability
+from ...durability import EVENTUAL
 
 
 class RanksDomain:
@@ -48,7 +48,6 @@ class RanksDomain:
         key = (board, member)
         if key not in self._scores:
             return None
-        target = self._scores[key]
         entries = [(k[1], v) for k, v in self._scores.items() if k[0] == board]
         entries.sort(key=lambda x: x[1], reverse=not ascending)
         for i, (m, _) in enumerate(entries):

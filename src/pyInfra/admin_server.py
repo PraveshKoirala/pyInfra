@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 from dataclasses import asdict, is_dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+
+def bearer_authorized(header_value: str | None, token: str) -> bool:
+    """Constant-time check of an ``Authorization: Bearer <token>`` header."""
+    if header_value is None:
+        return False
+    scheme, _, candidate = header_value.partition(" ")
+    if scheme.lower() != "bearer" or not candidate:
+        return False
+    return hmac.compare_digest(candidate.strip(), token)
 
 
 INDEX_HTML = """<!doctype html>
@@ -55,10 +66,12 @@ def _jsonable(value):
 class AdminHTTPServer:
     """Manage one read-only admin HTTP server for an Infra instance."""
 
-    def __init__(self, infra, *, host: str = "127.0.0.1", port: int = 8765) -> None:
+    def __init__(self, infra, *, host: str = "127.0.0.1", port: int = 8765,
+                 token: str | None = None) -> None:
         self._infra = infra
         self._host = host
         self._port = port
+        self._token = token
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -66,9 +79,18 @@ class AdminHTTPServer:
         if self.running:
             return
         infra = self._infra
+        token = self._token
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
+                if token is not None and not bearer_authorized(
+                    self.headers.get("Authorization"), token
+                ):
+                    self.send_response(401)
+                    self.send_header("WWW-Authenticate", "Bearer")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 parsed = urlparse(self.path)
                 query = parse_qs(parsed.query)
                 try:
@@ -135,7 +157,8 @@ class AdminHTTPServer:
                 raise KeyError(path)
 
         self._server = ThreadingHTTPServer((self._host, self._port), Handler)
-        self._host, self._port = self._server.server_address
+        address = self._server.server_address
+        self._host, self._port = str(address[0]), int(address[1])
         self._thread = threading.Thread(name="pyInfra-admin-http", target=self._server.serve_forever, daemon=True)
         self._thread.start()
 

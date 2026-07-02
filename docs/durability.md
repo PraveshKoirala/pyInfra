@@ -50,6 +50,30 @@ jobs, outbox items, audit records, and strict events survive abrupt process exit
 The same check validates that unflushed eventual KV does not survive, and flushed
 eventual KV does.
 
+## Process Crash vs Power Loss
+
+pyInfra runs SQLite in WAL mode with `PRAGMA synchronous=NORMAL` by default.
+Be precise about what "strict survives crash" means under each setting:
+
+| synchronous | process crash / kill -9 | OS crash / power loss | relative write cost |
+|-------------|--------------------------|------------------------|---------------------|
+| `NORMAL` (default) | strict commits survive (tested) | recent commits may be lost; the file stays uncorrupted | fastest |
+| `FULL` | strict commits survive | strict commits survive | fsync per commit |
+| `EXTRA` | strict commits survive | strict commits survive (also on unlucky checkpoint timing) | slowest |
+
+Choose at construction time:
+
+```python
+infra = Infra("app.db", synchronous="FULL")  # power-loss durable strict commits
+```
+
+`NORMAL` is the right default for most SaaS: application crashes are common,
+power loss on cloud VMs is rare, and LiteStream replication (below) bounds the
+loss window regardless. Choose `FULL` when a lost-but-acknowledged write is
+worse than the throughput cost — billing events, ledgers, compliance audit.
+Note LiteStream replication is itself asynchronous: replicas lag by up to the
+sync interval, so off-box recovery always has a non-zero loss window.
+
 ## Strict Blocks
 
 ```python

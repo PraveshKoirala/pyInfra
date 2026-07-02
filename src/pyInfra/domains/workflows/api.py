@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from datetime import datetime, timezone
 from typing import Any, Callable
 from uuid import uuid4
@@ -110,7 +111,7 @@ class WorkflowsDomain:
                     break
             return output
 
-    def due(self, *, now: int | None = None, limit: int = 100) -> list[WorkflowRun]:
+    def due(self, *, now: int | None = None, limit: int = 100) -> builtins.list[WorkflowRun]:
         timestamp = now_ms() if now is None else now
         with self._infra._orchestrator.command():
             output = []

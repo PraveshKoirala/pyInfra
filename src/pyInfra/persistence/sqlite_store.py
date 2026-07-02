@@ -11,13 +11,20 @@ from pathlib import Path
 from typing import Iterable
 
 from ..clock import now_ms
+from ..errors import PersistenceError
+
+SCHEMA_VERSION = 13
 
 
 class SQLiteStore:
     """Small wrapper around one SQLite connection."""
 
-    def __init__(self, db_path: str, timeout: float = 30.0) -> None:
+    def __init__(self, db_path: str, timeout: float = 30.0, synchronous: str = "NORMAL") -> None:
         self.db_path = db_path
+        synchronous = synchronous.upper()
+        if synchronous not in {"NORMAL", "FULL", "EXTRA"}:
+            raise ValueError("synchronous must be NORMAL, FULL, or EXTRA.")
+        self.synchronous = synchronous
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(db_path, timeout=timeout, isolation_level=None, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
@@ -26,11 +33,21 @@ class SQLiteStore:
 
     def configure(self) -> None:
         self.conn.execute("PRAGMA journal_mode=WAL")
-        self.conn.execute("PRAGMA synchronous=NORMAL")
+        # NORMAL in WAL survives process crash but recent commits can be lost on
+        # power loss/OS crash; FULL/EXTRA fsync per commit. See docs/durability.md.
+        self.conn.execute(f"PRAGMA synchronous={self.synchronous}")
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.execute("PRAGMA busy_timeout=30000")
 
     def migrate(self) -> None:
+        existing = self._read_schema_version()
+        if existing is not None and existing > SCHEMA_VERSION:
+            raise PersistenceError(
+                f"database schema is v{existing} but this pyInfra build supports "
+                f"up to v{SCHEMA_VERSION}. Upgrade pyinfra-rt before opening this "
+                "file; opening a newer schema with an older library risks silent "
+                "data corruption."
+            )
         self.conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS pyinfra_meta (
@@ -429,11 +446,28 @@ class SQLiteStore:
         self.conn.execute(
             """
             INSERT INTO pyinfra_meta(key, value, updated_at)
-            VALUES('schema_version', '13', ?)
+            VALUES('schema_version', ?, ?)
             ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
             """,
-            (now_ms(),),
+            (str(SCHEMA_VERSION), now_ms()),
         )
+
+    def _read_schema_version(self) -> int | None:
+        """Return the stored schema version, or None for a fresh/pre-meta database."""
+        table = self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='pyinfra_meta'"
+        ).fetchone()
+        if table is None:
+            return None
+        row = self.conn.execute(
+            "SELECT value FROM pyinfra_meta WHERE key='schema_version'"
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            return int(row["value"])
+        except (TypeError, ValueError):
+            return None
 
     def _recreate_document_indexes(self) -> None:
         """Recreate real SQLite expression indexes for every registered docs field

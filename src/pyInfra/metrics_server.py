@@ -9,6 +9,8 @@ from __future__ import annotations
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from .admin_server import bearer_authorized
+
 
 def _sanitize(name: str) -> str:
     """Convert arbitrary string to a valid Prometheus metric name."""
@@ -221,10 +223,12 @@ def _build_text(infra) -> str:
 class MetricsHTTPServer:
     """Serve Prometheus metrics on a dedicated port."""
 
-    def __init__(self, infra, *, host: str = "0.0.0.0", port: int = 9090) -> None:
+    def __init__(self, infra, *, host: str = "0.0.0.0", port: int = 9090,
+                 token: str | None = None) -> None:
         self._infra = infra
         self._host = host
         self._port = port
+        self._token = token
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -232,9 +236,18 @@ class MetricsHTTPServer:
         if self.running:
             return
         infra = self._infra
+        token = self._token
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
+                if token is not None and not bearer_authorized(
+                    self.headers.get("Authorization"), token
+                ):
+                    self.send_response(401)
+                    self.send_header("WWW-Authenticate", "Bearer")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if self.path not in {"/metrics", "/"}:
                     self.send_error(404)
                     return
@@ -252,7 +265,8 @@ class MetricsHTTPServer:
                 return
 
         self._server = ThreadingHTTPServer((self._host, self._port), Handler)
-        self._host, self._port = self._server.server_address
+        address = self._server.server_address
+        self._host, self._port = str(address[0]), int(address[1])
         self._thread = threading.Thread(
             name="pyInfra-metrics-http",
             target=self._server.serve_forever,

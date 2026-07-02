@@ -7,6 +7,7 @@ makes it easy to read without bouncing through many files.
 
 from __future__ import annotations
 
+import builtins
 from typing import Any
 
 from ...clock import now_ms, ttl_to_expires_at
@@ -267,7 +268,7 @@ class KVDomain:
             ),
         )
 
-    def _write_entries(self, entries: list[KVEntry]) -> None:
+    def _write_entries(self, entries: builtins.list[KVEntry]) -> None:
         if not entries:
             return
         serializer_name = self._infra._serializer.name
@@ -299,6 +300,6 @@ class KVDomain:
     def _delete_entry(self, namespace: str, key: str) -> None:
         self._infra._store.execute("DELETE FROM kv_entries WHERE namespace = ? AND key = ?", (namespace, key))
 
-    def _delete_entries(self, keys: list[tuple[str, str]]) -> None:
+    def _delete_entries(self, keys: builtins.list[tuple[str, str]]) -> None:
         if keys:
             self._infra._store.executemany("DELETE FROM kv_entries WHERE namespace = ? AND key = ?", keys)

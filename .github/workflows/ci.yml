@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: pytest (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[crypto]" pytest hypothesis
+      - name: Run test suite
+        # LiteStream-binary tests skip themselves when the binary is absent.
+        run: python -m pytest tests -q
+
+  lint-and-types:
+    name: ruff + mypy (library source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . ruff mypy
+      - name: ruff (src must be clean)
+        run: python -m ruff check src
+      - name: mypy (src must be clean)
+        run: python -m mypy src/pyInfra --ignore-missing-imports
+
+  formal:
+    name: Z3 formal suite + mutation teeth
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . z3-solver pytest hypothesis
+      - name: Prove invariants (BMC + k-induction)
+        run: python formal/check.py
+      - name: Mutation teeth check (no vacuous proofs)
+        run: python formal/mutation_check.py
+      - name: Differential model-vs-implementation tests
+        run: python -m pytest formal/test_differential.py -q

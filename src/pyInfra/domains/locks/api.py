@@ -7,7 +7,7 @@ Infra process and do not claim distributed safety.
 from __future__ import annotations
 
 from types import TracebackType
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from ...clock import now_ms, ttl_to_expires_at
@@ -108,7 +108,7 @@ class LockContext:
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
         tb: TracebackType | None,
-    ) -> bool:
+    ) -> Literal[False]:
         if self.lease is not None:
             self._domain.release(self.lease.name, self.lease.token)
         return False

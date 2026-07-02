@@ -18,6 +18,7 @@ class InfraConfig:
     default_durability: str = EVENTUAL
     serializer: str = "json"
     sqlite_timeout: float = 30.0
+    synchronous: str = "NORMAL"
     start_background: bool = False
     strict_flush_policy: str = "all"
     job_claim_timeout: float = 300.0
@@ -54,6 +55,12 @@ class InfraConfig:
             raise ConfigurationError(f"Invalid default_durability: {self.default_durability!r}.")
         if self.serializer != "json":
             raise ConfigurationError("Only the json serializer is available in the MVP.")
+        if self.synchronous.upper() not in {"NORMAL", "FULL", "EXTRA"}:
+            raise ConfigurationError(
+                "synchronous must be NORMAL, FULL, or EXTRA. NORMAL (default) is "
+                "safe against process crash; FULL/EXTRA also survive power loss "
+                "at a write-throughput cost. OFF is not offered."
+            )
         if self.strict_flush_policy != "all":
             raise ConfigurationError("Only strict_flush_policy='all' is available in the MVP.")
         if self.job_claim_timeout <= 0:
