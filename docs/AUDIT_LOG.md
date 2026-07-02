@@ -554,3 +554,22 @@ independent. Assertion intent unchanged. Audited here per protocol; all other
 monotonic() uses in tests are deadline loops (resolution-tolerant) — verified.
 Also fixed since it was the CI validation push: none besides the test.
 Full suite re-run under local py3.12 + py3.14 before re-push.
+
+## E038 — PLANNING — backlog seeded as agent-guidance issues (2026-07-02)
+
+User directive: future work will be done by less-capable agents; write issues as a
+thorough tech lead anticipating shortcuts and premise-simplification. Seeded 24 issues
+(github.com/PraveshKoirala/pyInfra/issues/1-24) from docs/backlog/*.md via
+tools/post_backlog.py (gh CLI, keyring auth — no raw token handled after the
+permission classifier correctly blocked direct credential extraction).
+
+Structure: #1 protocol meta-issue (pinned; gate stack, frozen-test rules, premise
+list); #2 sidecar epic (pinned) + #3-11 sub-issues (RFC-first, council-gated);
+#12 RW-lock/snapshot reads (council; includes the honest "do nothing, use #10" option);
+#13-14 API tiering + internals-coupling audit; #15-19 operational hardening
+(soak/crash-matrix/import-export/retention/admin); #20-22 new domains
+(mail/presence/blobs, full rigor loop each); #23-24 release pipeline + community
+scaffolding. Every issue carries non-negotiables, a "rejected shortcuts" section
+pre-empting the lazy path, and DoD checklists tied to the six-gate stack.
+Labels + 4 milestones created. Issue numbers 1-24 match in-body cross-references
+(fresh tracker, deterministic order; enforced by the script refusing non-empty repos).
