@@ -535,3 +535,22 @@ Explicitly NOT done (need design/council or user input, or only time can provide
 multi-process story (KV-only multiprocess read seam exists), RW-lock/snapshot reads,
 domain tiering for 1.0, missing domains (email/presence/blob), real GitHub URL in
 pyproject, community/adoption. Final gate results recorded below by the runner.
+
+## E037 — CI FINDING — Windows monotonic-clock resolution false failure (2026-07-01)
+
+First real CI run (push to github.com/PraveshKoirala/pyInfra): 6/8 jobs green;
+windows py3.11 + py3.12 FAILED while windows py3.13 and all ubuntu passed. Logs are
+not anonymously downloadable, so reproduced locally by installing Python 3.12
+(winget, user scope) + venv: test_litestream.py::test_restore_before_open_ordering
+asserts restore_ts < open_ts via time.monotonic(); on Windows before Python 3.13
+monotonic() ticks every ~15.6ms (GetTickCount64), so both correctly-ordered events
+landed on the SAME tick and strict < failed. Python 3.13+ uses QPC — hence the
+version split. Library behavior was CORRECT; the test mechanism was clock-dependent.
+
+FROZEN-TEST MODIFICATION (justified): replaced the timestamp comparison with an
+ordered event log (["restore", "store_open"]) — STRICTLY STRONGER (proves call
+order; timestamps could be equal/reordered at low resolution) and platform-
+independent. Assertion intent unchanged. Audited here per protocol; all other
+monotonic() uses in tests are deadline loops (resolution-tolerant) — verified.
+Also fixed since it was the CI validation push: none besides the test.
+Full suite re-run under local py3.12 + py3.14 before re-push.

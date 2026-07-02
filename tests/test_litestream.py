@@ -168,10 +168,15 @@ class TestLitestreamProcess:
                 infra.start_litestream()
 
     def test_restore_before_open_ordering(self, tmp_path):
-        """Restore must be called before SQLiteStore opens the connection."""
+        """Restore must be called before SQLiteStore opens the connection.
+
+        Ordering is asserted via an event log, not timestamps: on Windows,
+        time.monotonic() ticks every ~15.6ms before Python 3.13, so two
+        correctly-ordered calls can land on the SAME clock value (caught by
+        CI on windows/py3.11-3.12; see docs/AUDIT_LOG.md E037).
+        """
         db_path = str(tmp_path / "missing.db")
-        restore_called_at = []
-        store_opened_at = []
+        call_order = []
 
         cfg = LitestreamConfig(
             replica_url="s3://bucket/db",
@@ -185,7 +190,7 @@ class TestLitestreamProcess:
 
         class TrackingStore(OriginalStore):
             def __init__(self, *args, **kwargs):
-                store_opened_at.append(time.monotonic())
+                call_order.append("store_open")
                 super().__init__(*args, **kwargs)
 
         mock_result = MagicMock()
@@ -194,14 +199,12 @@ class TestLitestreamProcess:
         mock_result.stderr = ""
 
         def mock_restore(*args, **kwargs):
-            restore_called_at.append(time.monotonic())
+            call_order.append("restore")
             return mock_result
 
         with patch("shutil.which", return_value="/usr/bin/litestream"), \
              patch("subprocess.run", side_effect=mock_restore), \
              patch.object(infra_module, "SQLiteStore", TrackingStore):
             with Infra(db_path, litestream=cfg):
-                assert len(restore_called_at) == 1
-                assert len(store_opened_at) == 1
-                assert restore_called_at[0] < store_opened_at[0], \
+                assert call_order == ["restore", "store_open"], \
                     "Restore must happen BEFORE SQLiteStore opens"
