@@ -1,0 +1,26 @@
+﻿__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.db-shm
+*.db-wal
+.venv/
+
+# tooling caches
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+
+# transient test/bench artifacts
+.testdata/
+.bench/
+.tmp/
+
+# local binaries (litestream.exe fetched separately; see tests/test_litestream_real.py)
+.tools/
+
+# build artifacts
+dist/
+*.egg-info/

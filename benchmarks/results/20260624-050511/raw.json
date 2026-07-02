@@ -1,0 +1,104 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-06-24T05:05:11.743219+00:00",
+    "cpu_model": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "physical_cores": 4,
+    "logical_cores": 8,
+    "cpu_freq_mhz": 2803.0,
+    "total_ram_bytes": 8344559616,
+    "total_ram_gib": 7.77,
+    "os": "Windows",
+    "os_version": "10.0.26200",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.14.3",
+    "python_implementation": "CPython",
+    "sqlite_version": "3.50.4",
+    "pyinfra_schema_version": "13",
+    "gil_enabled": true,
+    "have_numpy": true,
+    "have_psutil": true,
+    "numpy_version": "2.4.4",
+    "psutil_version": "7.2.2",
+    "build_note": "git-less build (no VCS metadata captured)"
+  },
+  "config": {
+    "mode": "smoke",
+    "concurrency_levels": "[1, 8]",
+    "duration_s": 2.0,
+    "warmup_s": 0.5,
+    "repeats": 1,
+    "tenants": 50,
+    "base_seed": 20260623,
+    "archetypes": [
+      "read_heavy_web"
+    ],
+    "have_numpy": true,
+    "have_psutil": true,
+    "have_matplotlib": true
+  },
+  "sweeps": {
+    "read_heavy_web": {
+      "description": "Content/social read path: validate session + check a flag + 2-4 kv/doc reads, with ~10% chance of a small counter incr or eventual kv.set. ~90% read.",
+      "footprint": {
+        "peak_rss_bytes": 86831104,
+        "peak_rss_available": true,
+        "cpu_user_s": 3.859375,
+        "cpu_system_s": 1.59375,
+        "db_bytes": 544768,
+        "wal_bytes": 4124152,
+        "shm_bytes": 32768
+      },
+      "cells": [
+        {
+          "archetype": "read_heavy_web",
+          "concurrency": 1,
+          "repeat": 0,
+          "duration_s": 2.0002701999619603,
+          "warmup_s": 0.5,
+          "tenants": 50,
+          "rng_seed": 20260630,
+          "requests": 31388,
+          "ops": 160019,
+          "errors": 0,
+          "flagged": false,
+          "throughput_rps": 15691.880027306768,
+          "throughput_ops": 79998.6921782083,
+          "lat_p50_us": 62.000006437301636,
+          "lat_p90_us": 99.6999442577362,
+          "lat_p99_us": 130.99986361339688,
+          "lat_p999_us": 219.82287266293272,
+          "lat_max_us": 5672.200117260218,
+          "sample_count": 31388,
+          "error_samples": []
+        },
+        {
+          "archetype": "read_heavy_web",
+          "concurrency": 8,
+          "repeat": 0,
+          "duration_s": 2.00034929998219,
+          "warmup_s": 0.5,
+          "tenants": 50,
+          "rng_seed": 20260679,
+          "requests": 15531,
+          "ops": 79225,
+          "errors": 0,
+          "flagged": false,
+          "throughput_rps": 7764.14399232088,
+          "throughput_ops": 39605.58288530177,
+          "lat_p50_us": 1164.2000172287226,
+          "lat_p90_us": 2430.099993944168,
+          "lat_p99_us": 3802.9100047424445,
+          "lat_p999_us": 5701.233996078445,
+          "lat_max_us": 7211.3999631255865,
+          "sample_count": 15531,
+          "error_samples": []
+        }
+      ]
+    }
+  },
+  "durability_compare": null,
+  "tenant_scaling": null,
+  "sustained": null,
+  "cold_start": null
+}

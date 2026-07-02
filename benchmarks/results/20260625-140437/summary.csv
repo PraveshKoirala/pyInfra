@@ -1,0 +1,6 @@
+archetype,concurrency,repeats,median_rps,min_rps,max_rps,median_ops,median_p50_us,median_p99_us,median_p999_us,min_p99_us,max_p99_us,errors,flagged,total_requests
+realtime_collab,8,1,5169.6,5169.6,5169.6,15508.7,1407.3,4655.9,8805.4,4655.9,4655.9,0,False,10343
+realtime_collab,16,1,5104.6,5104.6,5104.6,15313.9,3560.1,8640.7,10375.3,8640.7,8640.7,0,False,10211
+realtime_collab,32,1,5052.2,5052.2,5052.2,15156.5,5923.5,11416.9,11791.9,11416.9,11416.9,0,False,10105
+realtime_collab,64,1,4806.8,4806.8,4806.8,14420.4,12808.5,19643.5,22438.6,19643.5,19643.5,0,False,9616
+realtime_collab,128,1,4927.1,4927.1,4927.1,14781.4,25466.9,35031.2,35348.3,35031.2,35031.2,0,False,9856

@@ -1,0 +1,10 @@
+dbs:
+  - path: /var/lib/pyinfra/app.db
+    replicas:
+      - type: s3
+        bucket: your-bucket
+        path: pyinfra/app
+        endpoint: s3.amazonaws.com
+        region: us-east-1
+        access-key-id: ${AWS_ACCESS_KEY_ID}
+        secret-access-key: ${AWS_SECRET_ACCESS_KEY}

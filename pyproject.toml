@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyinfra-rt"
+version = "0.1.0"
+description = "Embedded operational infrastructure for Python — jobs, workflows, KV, sessions, feature flags, and 20 more domains in a single SQLite file."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "pyInfra contributors" }]
+dependencies = []
+keywords = [
+    "infrastructure", "sqlite", "jobs", "workflows", "feature-flags",
+    "rate-limiting", "sessions", "celery-alternative", "redis-alternative"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Database",
+]
+
+[project.urls]
+Repository = "https://github.com/yourusername/pyinfra-rt"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-benchmark"]
+crypto = ["cryptography>=42"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyInfra"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

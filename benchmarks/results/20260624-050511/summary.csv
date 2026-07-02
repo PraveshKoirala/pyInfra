@@ -1,0 +1,3 @@
+archetype,concurrency,repeats,median_rps,min_rps,max_rps,median_ops,median_p50_us,median_p99_us,median_p999_us,min_p99_us,max_p99_us,errors,flagged,total_requests
+read_heavy_web,1,1,15691.9,15691.9,15691.9,79998.7,62.0,131.0,219.8,131.0,131.0,0,False,31388
+read_heavy_web,8,1,7764.1,7764.1,7764.1,39605.6,1164.2,3802.9,5701.2,3802.9,3802.9,0,False,15531
