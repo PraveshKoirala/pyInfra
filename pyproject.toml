@@ -29,7 +29,9 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/yourusername/pyinfra-rt"
+Repository = "https://github.com/PraveshKoirala/pyInfra"
+Issues = "https://github.com/PraveshKoirala/pyInfra/issues"
+Changelog = "https://github.com/PraveshKoirala/pyInfra/blob/main/CHANGELOG.md"
 
 [project.scripts]
 pyinfra-rt = "pyInfra.cli:main"
